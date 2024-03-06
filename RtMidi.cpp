@@ -3181,8 +3181,14 @@ void MidiOutWinMM :: sendMessage( const unsigned char *message, size_t size )
       return;
     }
 
+    int timeOut = 0;
     // Unprepare the buffer and MIDIHDR.
-    while ( MIDIERR_STILLPLAYING == midiOutUnprepareHeader( data->outHandle, &sysex, sizeof ( MIDIHDR ) ) ) Sleep( 1 );
+    while ( MIDIERR_STILLPLAYING == midiOutUnprepareHeader( data->outHandle, &sysex, sizeof ( MIDIHDR ) ) )
+    {
+        if (timeOut++ > 25000)
+            break;
+        Sleep( 1 );
+    }
     free( buffer );
   }
   else { // Channel or system message.
