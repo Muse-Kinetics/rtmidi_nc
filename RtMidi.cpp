@@ -3181,14 +3181,27 @@ void MidiOutWinMM :: sendMessage( const unsigned char *message, size_t size )
       return;
     }
 
-    int timeOut = 0;
-    // Unprepare the buffer and MIDIHDR.
-    while ( MIDIERR_STILLPLAYING == midiOutUnprepareHeader( data->outHandle, &sysex, sizeof ( MIDIHDR ) ) )
+    int timeOutTimer = 0;
+    const int timeOut = 15000;
+
+    while(1)
     {
-        if (timeOut++ > 25000)
+        if ((sysex.dwFlags & MHDR_PREPARED) && !(sysex.dwFlags & MHDR_DONE)) {
+            // It's prepared but not done; might not be safe to unprepare
+        } else {
+            // Safe to unprepare, Unprepare the buffer and MIDIHDR.
+            if( MIDIERR_STILLPLAYING != midiOutUnprepareHeader( data->outHandle, &sysex, sizeof ( MIDIHDR ) ) )
+            {
+                break;
+            }
+        }
+        if (timeOutTimer++ > timeOut)
+        {
             break;
+        }
         Sleep( 1 );
     }
+
     free( buffer );
   }
   else { // Channel or system message.
